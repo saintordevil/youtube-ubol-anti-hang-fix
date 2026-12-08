@@ -24,14 +24,14 @@ Because Manifest V3 prevents uBOL from pulling dynamic filter updates without a 
 ## How it works
 
 <table align="center" width="100%">
-<tr><th width="50%">Rewrites broken player retries</th><th width="50%">Recovers SABR s:45 deadlocks</th></tr>
+<tr><th width="50%">Rewrites &amp; rotates player retries</th><th width="50%">Recovers SABR deadlocks &amp; stalls</th></tr>
 <tr>
-<td width="50%" valign="top">Hooks <code>JSON.stringify</code> at <code>document-start</code> and upgrades uBOL's broken <code>channel</code> retry directly to <code>oaeb</code> (<code>params: "oAEBogYBLg"</code>, <code>clientScreen: "WATCH"</code>) and <code>yahi</code> to <code>eafg</code> (<code>params: "eAFgAQ"</code>), avoiding the <code>UNPLAYABLE</code> response that corrupts player state.</td>
-<td width="50%" valign="top">Runs an event-driven watchdog on watch and embed pages that detects <code>isBuffering</code> with <code>0.00 s</code> buffer and <code>0x0</code> or <code>0x0@...</code> resolution. After 2.2 seconds, it calls <code>playVideo()</code> to flush already-downloaded SABR buffers into <code>MediaSource</code> without reloading, with bounded fallback steps if still stalled.</td>
+<td width="50%" valign="top">Hooks <code>JSON.stringify</code> at <code>document-start</code>, upgrades uBOL's broken <code>channel</code> and <code>yahi</code> retries into working tokens (<code>oaeb</code> -&gt; <code>eafg</code> -&gt; <code>inline</code> -&gt; <code>yaf4</code>), deduplicates repeated retries per video ID, and clears stale retry tags from <code>ytcfg</code> on SPA navigation.</td>
+<td width="50%" valign="top">Runs an event-driven watchdog on watch and embed pages that detects <code>isBuffering</code> / visible spinners with <code>0.00 s</code> buffer across initial loads, SPA sidebar clicks, background tabs, and mid-video stalls. Calls <code>playVideo()</code> to flush buffered SABR media into <code>MediaSource</code> without reloading, kicks unstarted (<code>ps=-1</code>) flushed players, and falls back to bounded token retries if still stalled.</td>
 </tr>
 </table>
 
-- **Zero idle CPU:** The watchdog arms on page load, YouTube SPA navigation (`yt-navigate-finish`, `yt-page-data-updated`, `popstate`), or rewritten retries, and clears its interval immediately once video media buffers (`readyState >= 2`) or after 25 seconds.
+- **Zero idle CPU:** The watchdog arms on page load, YouTube SPA navigation (`yt-navigate-start`, `yt-navigate-finish`, `yt-page-data-updated`, `popstate`), tab visibility changes (`visibilitychange`), `<video>` `waiting`/`stalled`/`emptied` events, or rewritten retries, and clears its interval once the active URL's video is buffered and healthy (`readyState >= 3`) or after 30 seconds.
 - **Comment safe:** Strips temporary retry tags from `createCommentParams` payloads so posting comments is unaffected.
 - **Premium safe:** Automatically stands down when a YouTube Premium header is detected.
 
@@ -40,8 +40,8 @@ Because Manifest V3 prevents uBOL from pulling dynamic filter updates without a 
 
 - **Permissions:** `@grant none`, `@run-at document-start`, matched only on `https://www.youtube.com/*`.
 - **Network & privacy:** No external servers, no `@require` dependencies, no analytics, no telemetry, and no cookies or account data read or logged. GitHub is contacted only when Tampermonkey checks `@updateURL`.
-- **Bounded retries:** At most 3 recovery kicks per video ID (`playVideo()` -> `pauseVideo()` + `playVideo()` -> single `loadVideoById()` fallback with `inline`), so genuinely offline or broken videos never loop indefinitely.
-- **Console diagnostics:** Open DevTools Console and filter by `[YT-uBOL-Fix]` to see rewritten retries and deadlock recoveries (capped at 60 log entries per tab).
+- **Bounded retries:** At most 4 recovery kicks per video ID (`playVideo()` -> `pauseVideo()` + `playVideo()` -> bounded `loadVideoById()` with the next untried token), so genuinely offline or broken videos never loop indefinitely.
+- **Console diagnostics:** Open DevTools Console and filter by `[YT-uBOL-Fix]` to see rewritten retries and deadlock recoveries (capped at 100 log entries per tab).
 
 </details>
 
