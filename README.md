@@ -6,11 +6,19 @@ A lightweight Tampermonkey patch that fixes random infinite loading and bufferin
 
 ## Start here
 
+### Manual
+
 1. Install [Tampermonkey](https://www.tampermonkey.net/) in desktop Chrome (or another Chromium browser) and enable [userscript permission](https://www.tampermonkey.net/faq.php#Q209) if prompted.
 2. Open the **[raw userscript](https://raw.githubusercontent.com/saintordevil/youtube-ubol-anti-hang-fix/main/youtube-ubol-anti-hang-fix.user.js)** and click **Install** in Tampermonkey.
 3. Close any stuck YouTube tabs and open a fresh tab. In the uBlock Origin Lite popup on `www.youtube.com`, **Optimal** mode is recommended (the patch works in both **Optimal** and **Complete** modes).
 
 Future updates use the same raw GitHub URL via `@updateURL` and `@downloadURL`.
+
+### Install with an AI agent
+
+Copy and paste this prompt into your AI coding agent:
+
+> Help me install the Tampermonkey userscript from `https://github.com/saintordevil/youtube-ubol-anti-hang-fix` (raw script: `https://raw.githubusercontent.com/saintordevil/youtube-ubol-anti-hang-fix/main/youtube-ubol-anti-hang-fix.user.js`). Check my Chromium browser for Tampermonkey and userscript permission, guide me through installing the script and setting uBlock Origin Lite to Optimal mode on YouTube, and verify `[YT-uBOL-Fix]` loads cleanly on a fresh YouTube tab.
 
 ## What it fixes
 
@@ -27,7 +35,7 @@ Because Manifest V3 prevents uBOL from pulling dynamic filter updates without a 
 <tr><th width="50%">Rewrites &amp; rotates player retries</th><th width="50%">Recovers SABR deadlocks &amp; stalls</th></tr>
 <tr>
 <td width="50%" valign="top">Hooks <code>JSON.stringify</code> at <code>document-start</code>, upgrades uBOL's broken <code>channel</code> and <code>yahi</code> retries into working tokens (<code>oaeb</code> -&gt; <code>eafg</code> -&gt; <code>inline</code> -&gt; <code>yaf4</code>), deduplicates repeated retries per video ID, and clears stale retry tags from <code>ytcfg</code> on SPA navigation.</td>
-<td width="50%" valign="top">Runs an event-driven watchdog on watch and embed pages that detects <code>isBuffering</code> / visible spinners with <code>0.00 s</code> buffer across initial loads, SPA sidebar clicks, background tabs, and mid-video stalls. Calls <code>playVideo()</code> to flush buffered SABR media into <code>MediaSource</code> without reloading, kicks unstarted (<code>ps=-1</code>) flushed players, and falls back to bounded token retries if still stalled.</td>
+<td width="50%" valign="top">Runs an event-driven watchdog on watch and embed pages that detects <code>isBuffering</code> or visible spinners with <code>0.00 s</code> buffer across initial loads, SPA sidebar clicks, background tabs, and mid-video stalls. Calls <code>playVideo()</code> to flush buffered SABR media into <code>MediaSource</code> without reloading, kicks unstarted (<code>ps=-1</code>) flushed players, and falls back to bounded token retries if still stalled.</td>
 </tr>
 </table>
 
